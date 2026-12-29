@@ -49,6 +49,29 @@ class Report(HookCase):
                 self.assertEqual(latest.count("ship it"), 1)
                 self.assertEqual(agents.count("ship it"), 1)
 
+    def test_older_excerpts_keep_the_speaker_and_order(self):
+        records = [user("first request"), user("peer suggestion", origin={"kind": "peer"})]
+        records += [user(f"later request {n}") for n in range(report.LAST)]
+        text = self.build(records)
+        older = text.split("## OLDER MESSAGES, first characters only\n")[1]
+        timestamp = records[0]["timestamp"]
+        self.assertEqual(older, f"- {timestamp} [USER] first request\n"
+                                f"- {timestamp} [AGENT/BRIEF] peer suggestion\n")
+        latest = text.split("## YOUR NEWEST")[0]
+        self.assertIn("later request 0", latest)
+        self.assertNotIn("peer suggestion", latest)
+
+    def test_older_excerpt_budget_includes_speaker_labels(self):
+        records = [user(f"older {n:03d} " + "x" * report.LINE_MAX) for n in range(100)]
+        records += [user(f"latest {n}") for n in range(report.LAST)]
+        older = self.build(records).split("## OLDER MESSAGES, first characters only\n")[1]
+        lines = older.splitlines(keepends=True)
+        self.assertTrue(lines)
+        self.assertTrue(all("[USER]" in line for line in lines))
+        self.assertLessEqual(len(older.encode("utf-8")), report.OLDER_MAX)
+        self.assertGreater(len(older.encode("utf-8")) + len(lines[0].encode("utf-8")), report.OLDER_MAX)
+        self.assertIn("older 099", lines[-1])
+
     def test_repeated_user_message_appears_once_at_its_latest_position(self):
         text = self.build([user("ship it"), user("wait"), user("ship it", timestamp="2026-01-01T00:01:00Z")])
         latest = text.split("## YOUR NEWEST")[0]
