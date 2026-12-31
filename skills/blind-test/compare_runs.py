@@ -30,7 +30,7 @@ def report(rows, revision, required):
                                 "comparable": rev_a == rev_b and runs[candidate_a, rev_a].keys() == runs[candidate_b, rev_b].keys()})
     candidates = sorted({candidate for candidate, _ in runs})
     needed = [candidate for candidate in candidates
-              if runs.get((candidate, revision), {}).keys() != set(required)]
+              if not set(required) <= runs.get((candidate, revision), {}).keys()]
     return {"comparisons": comparisons, "needs_rerun": needed, "history": rows}
 
 

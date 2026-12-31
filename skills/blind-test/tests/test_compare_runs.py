@@ -30,6 +30,15 @@ class RunTests(unittest.TestCase):
         self.assertTrue(result["comparisons"][0]["comparable"])
         self.assertEqual(result["needs_rerun"], [])
 
+    def test_extra_case_does_not_require_rerun(self):
+        rows = [row("a", "v2", "easy", "pass"), row("a", "v2", "hard", "fail"),
+                row("a", "v2", "extra", "pass"), row("b", "v2", "easy", "pass"),
+                row("b", "v2", "hard", "pass")]
+        result = report(rows, "v2", ["easy", "hard"])
+        self.assertEqual(result["needs_rerun"], [])
+        self.assertFalse(result["comparisons"][0]["comparable"])
+        self.assertEqual(result["history"], rows)
+
     def test_duplicate_never_overwrites_failure(self):
         with self.assertRaises(ValueError):
             report([row("a", "v1", "c", "fail"), row("a", "v1", "c", "pass")], "v1", ["c"])
